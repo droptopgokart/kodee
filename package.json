@@ -1,0 +1,9 @@
+{
+  "name": "kodee",
+  "version": "0.2.3",
+  "private": true,
+  "type": "module",
+  "description": "Standalone Govee light grouping, orientation and pattern studio",
+  "scripts": {"start": "node server.mjs", "test": "node --test tests/*.test.mjs", "android:setup":"node scripts/setup-android.mjs", "android:build":"node scripts/build-android.mjs", "android:test-engine":"node scripts/test-android-engine.mjs"},
+  "engines": {"node": ">=22"}
+}

@@ -1,0 +1,15 @@
+data/
+node_modules/
+*.zip
+*.log
+.env
+.android-tools/
+android/build/
+*.keystore
+*.jks
+artifacts/
+.codex-attachments/
+.agents/
+.codex/
+finish-*.ps1
+govee-scenes-reference.md

@@ -1,0 +1,55 @@
+package com.kodee.lights;
+
+import android.content.Intent;
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+final class NativeApi {
+    private final MainActivity activity;
+    NativeApi(MainActivity a){activity=a;}
+    private void stop(){NativeRuntime.player.stop();NativeRuntime.stopForegroundWhenIdle();}
+    Object call(String route,JSONObject input,boolean read) throws Exception {
+        StateStore store=NativeRuntime.store;JSONObject state=store.get();LanController lan=NativeRuntime.lan;NativePlayer player=NativeRuntime.player;GoveeCloud cloud=NativeRuntime.cloud;
+        switch(route){
+            case "updates/status":return NativeRuntime.updates.status();
+            case "updates/check":return NativeRuntime.updates.check(input.optBoolean("manual",true));
+            case "updates/settings":StateStore.require(input.get("automatic") instanceof Boolean,"Invalid update setting.");return NativeRuntime.updates.automatic(input.getBoolean("automatic"));
+            case "updates/download":return NativeRuntime.updates.download();
+            case "state":
+                if(read)return state;StateStore.validate(input);
+                JSONArray photos=input.getJSONArray("photos"),old=state.getJSONArray("photos");for(int i=0;i<photos.length();i++){JSONObject p=photos.getJSONObject(i);JSONObject original=StateStore.find(old,p.getString("id"));StateStore.require(original.getString("file").equals(p.getString("file")),"Upload or restore the photo first.");}
+                stop();return store.save(input);
+            case "status":return player.status().put("cloudConnected",cloud.connected());
+            case "photos":return store.addPhoto(input);
+            case "backup":return store.backup();
+            case "restore":stop();return store.restore(input);
+            case "key":cloud.setKey(input.getString("key"));return new JSONObject().put("connected",cloud.connected());
+            case "cloud/devices":return new JSONObject().put("devices",cloud.devices());
+            case "discover":return new JSONObject().put("devices",lan.scan());
+            case "identify":{
+                JSONObject light=StateStore.find(state.getJSONArray("lights"),input.getString("lightId"));StateStore.require(!"demo".equals(light.getString("transport")),"Connect a real light first.");String ip=light.getString("ip");Object value=lan.status(ip).opt("onOff");StateStore.require(value instanceof Boolean||(value instanceof Number&&(((Number)value).intValue()==0||((Number)value).intValue()==1)),"Could not read this light’s power setting. Try again.");int original=Boolean.TRUE.equals(value)||(value instanceof Number&&((Number)value).intValue()==1)?1:0;
+                try{for(int i=0;i<2;i++){lan.send(ip,"turn",new JSONObject().put("value",1-original));Thread.sleep(450);lan.send(ip,"turn",new JSONObject().put("value",original));if(i==0)Thread.sleep(300);}}finally{lan.send(ip,"turn",new JSONObject().put("value",original));}return new JSONObject().put("message","Blink command sent. Check the physical light.");
+            }
+            case "light/status":{
+                JSONObject light=StateStore.find(state.getJSONArray("lights"),input.getString("lightId"));StateStore.require(!"demo".equals(light.getString("transport")),"Configure a real LAN light first.");return new JSONObject().put("state",lan.status(light.getString("ip"))).put("message","Light replied. This does not verify DreamView segment support.");
+            }
+            case "play":{
+                PatternEngine.Group group=StateStore.group(state,input.optString("groupId",state.getString("selectedGroup")));PatternEngine.Effect effect=StateStore.effect(state.getJSONObject("effect"));player.preflight(group);boolean real=false;for(PatternEngine.Light l:group.lights)real|=!"demo".equals(l.transport);
+                try{if(real)PlaybackService.launch(activity,group.name);player.start(effect,group);if(!real)NativeRuntime.stopForegroundWhenIdle();return player.status();}catch(Exception e){player.stop();NativeRuntime.stopForegroundWhenIdle();throw e;}
+            }
+            case "stop":stop();return player.status();
+            case "power":case "solid":{
+                PatternEngine.Group group=StateStore.group(state,input.optString("groupId",state.getString("selectedGroup")));StateStore.require(!group.lights.isEmpty(),"Add lights first.");for(PatternEngine.Light l:group.lights)StateStore.require(!"demo".equals(l.transport),"This group contains preview lights. Connect them first.");String color=input.optString("color");if("solid".equals(route))StateStore.require(color.matches("#[a-fA-F0-9]{6}"),"Choose a color.");else StateStore.require(input.get("on") instanceof Boolean,"Invalid power value.");stop();JSONArray results=new JSONArray();
+                for(PatternEngine.Light l:group.lights){JSONObject result=new JSONObject().put("name",l.name);try{if("power".equals(route))lan.send(l.ip,"turn",new JSONObject().put("value",input.getBoolean("on")?1:0));else{JSONObject rgb=new JSONObject().put("r",Integer.parseInt(color.substring(1,3),16)).put("g",Integer.parseInt(color.substring(3,5),16)).put("b",Integer.parseInt(color.substring(5,7),16));lan.send(l.ip,"turn",new JSONObject().put("value",1));lan.send(l.ip,"brightness",new JSONObject().put("value",state.getJSONObject("effect").getInt("brightness")));lan.send(l.ip,"colorwc",new JSONObject().put("color",rgb).put("colorTemInKelvin",0));}result.put("sent",true);}catch(Exception e){result.put("sent",false).put("error",e.getMessage());}results.put(result);}
+                return new JSONObject().put("results",results).put("message","UDP commands sent; check the physical lights. Delivery is not acknowledged.");
+            }
+            case "scenes/import":{
+                JSONObject light=StateStore.find(state.getJSONArray("lights"),input.getString("lightId"));StateStore.require(!light.optString("device").isEmpty(),"Link the cloud device first.");String kind="diy".equals(input.optString("kind"))?"diy":"scene",instance="diy".equals(kind)?"diyScene":"lightScene";JSONArray imported=cloud.scenes(light,kind),scenes=new JSONArray(),previous=state.getJSONArray("scenes");for(int i=0;i<previous.length();i++){JSONObject scene=previous.getJSONObject(i);if(!light.getString("id").equals(scene.getString("lightId"))||!instance.equals(scene.getString("instance")))scenes.put(scene);}for(int i=0;i<imported.length();i++)scenes.put(imported.getJSONObject(i));state.put("scenes",scenes);store.save(state);return new JSONObject().put("state",state).put("count",imported.length());
+            }
+            case "scenes/apply":{
+                JSONObject scene=StateStore.find(state.getJSONArray("scenes"),input.getString("sceneId")),light=StateStore.find(state.getJSONArray("lights"),scene.getString("lightId"));StateStore.require(!light.getBoolean("reversed"),"This light has a saved reversal. Native Govee scenes cannot be remapped; use a Studio pattern.");StateStore.require(!light.optString("device").isEmpty(),"Link the cloud device first.");stop();cloud.apply(light,scene);return new JSONObject().put("message","Govee accepted the scene command. Physical output unverified.");
+            }
+            default:throw new Exception("Unknown Android action.");
+        }
+    }
+}

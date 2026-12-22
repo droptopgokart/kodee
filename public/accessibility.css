@@ -1,0 +1,9 @@
+/* Task controls stay readable while secondary annotations remain compact. */
+.field,.range-field>span,.control-label{font-size:14px}
+input:not([type=range]):not([type=color]):not([type=file]):not([type=checkbox]),select{font-size:14px}
+.pattern-name{font-size:14px}
+.fineprint{font-size:12px}
+.direction-note p{font-size:12px}
+.direction-note small{font-size:12px}
+.space-controls p{font-size:13px}
+@media(max-width:720px){.pattern-name{font-size:12px}}
