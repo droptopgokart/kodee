@@ -8,6 +8,15 @@ final class NativeApi {
     private final MainActivity activity;
     NativeApi(MainActivity a){activity=a;}
     private void stop(){NativeRuntime.player.stop();NativeRuntime.stopForegroundWhenIdle();}
+    private JSONObject playDiy(JSONObject state,JSONObject input,GoveeCloud cloud) throws Exception {
+        StateStore.require(cloud.connected(),"Connect your Govee API key before playing this DIY effect. Choose Connect / refresh DIYs on its card.");
+        JSONArray plan=DiyLooks.plan(state,input.getString("lookId"));stop();JSONArray results=new JSONArray();long deadline=System.nanoTime()+90000000000L;
+        for(int i=0;i<plan.length();i++){
+            JSONObject item=plan.getJSONObject(i),light=item.getJSONObject("light"),scene=item.getJSONObject("scene"),result=new JSONObject().put("lightId",light.getString("id")).put("name",light.getString("name"));
+            try{StateStore.require(System.nanoTime()<=deadline,"Timed out before sending this light. Try again.");cloud.apply(light,scene);result.put("sent",true).put("sceneName",scene.getString("name"));}catch(Exception e){result.put("sent",false).put("error",e.getMessage());}results.put(result);
+        }
+        return new JSONObject().put("results",results).put("message","Govee accepted the DIY commands. Check the lights. Native effects may start at slightly different times; continuous group timing is not guaranteed.");
+    }
     Object call(String route,JSONObject input,boolean read) throws Exception {
         StateStore store=NativeRuntime.store;JSONObject state=store.get();LanController lan=NativeRuntime.lan;NativePlayer player=NativeRuntime.player;GoveeCloud cloud=NativeRuntime.cloud;
         switch(route){
@@ -44,8 +53,9 @@ final class NativeApi {
                 return new JSONObject().put("results",results).put("message","UDP commands sent; check the physical lights. Delivery is not acknowledged.");
             }
             case "scenes/import":{
-                JSONObject light=StateStore.find(state.getJSONArray("lights"),input.getString("lightId"));StateStore.require(!light.optString("device").isEmpty(),"Link the cloud device first.");String kind="diy".equals(input.optString("kind"))?"diy":"scene",instance="diy".equals(kind)?"diyScene":"lightScene";JSONArray imported=cloud.scenes(light,kind),scenes=new JSONArray(),previous=state.getJSONArray("scenes");for(int i=0;i<previous.length();i++){JSONObject scene=previous.getJSONObject(i);if(!light.getString("id").equals(scene.getString("lightId"))||!instance.equals(scene.getString("instance")))scenes.put(scene);}for(int i=0;i<imported.length();i++)scenes.put(imported.getJSONObject(i));state.put("scenes",scenes);store.save(state);return new JSONObject().put("state",state).put("count",imported.length());
+                JSONObject light=StateStore.find(state.getJSONArray("lights"),input.getString("lightId"));StateStore.require(!light.optString("device").isEmpty(),"Link the cloud device first.");String kind="diy".equals(input.optString("kind"))?"diy":"scene";JSONArray imported=cloud.scenes(light,kind);state.put("scenes",DiyLooks.merge(state,light,kind,imported));store.save(state);return new JSONObject().put("state",state).put("count",imported.length());
             }
+            case "diy/play":return playDiy(state,input,cloud);
             case "scenes/apply":{
                 JSONObject scene=StateStore.find(state.getJSONArray("scenes"),input.getString("sceneId")),light=StateStore.find(state.getJSONArray("lights"),scene.getString("lightId"));StateStore.require(!light.getBoolean("reversed"),"This light has a saved reversal. Native Govee scenes cannot be remapped; use a Studio pattern.");StateStore.require(!light.optString("device").isEmpty(),"Link the cloud device first.");stop();cloud.apply(light,scene);return new JSONObject().put("message","Govee accepted the scene command. Physical output unverified.");
             }

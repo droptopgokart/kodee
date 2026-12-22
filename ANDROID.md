@@ -38,6 +38,18 @@ Only stable releases in `droptopgokart/kodee` with the exact `Kodee-Android.apk`
 
 For maintainers: preserve the original private signing keystore outside GitHub. Update `package.json`, the manifest version name/code and footer, revise `RELEASE_NOTES.md`, run the tests and build, commit and push, then tag/push `vX.Y.Z`. Run `node scripts/publish-release.mjs` from the reviewed clean checkout. It verifies the APK and publishes the APK/checksum to the tagged GitHub release. Reusing a version code or signing with a new key cannot update existing installations. GitHub Actions runs source and update-policy tests; release APKs are signed locally, so the private key is not placed in CI or the repository.
 
+## Direction-aware Govee DIYs (0.2.4)
+
+1. In **My library**, tap **Set up a DIY effect** and name the effect/group.
+2. Follow the guide to open **Govee Home > each light > DIY**. Save two copies of the same moving design with the same colors and speed, one clockwise and one counterclockwise. User confirmed H6176 offers these controls in DIY only. Save both versions on every light in the group.
+3. Return to Kodee and connect your own Govee API key. The guide links to Govee's illustrated key-request instructions and matches discovered devices to their Govee entries without typed IDs. The key stays only in memory; reconnect with **Connect / refresh DIYs** after the app restarts.
+4. Import the saved DIYs and choose **Forward version** and **Reversed version** for each light. Kodee does not infer direction from names. Usually choose clockwise for Forward and counterclockwise for Reversed; use **Swap these versions** if the physical flow is opposite.
+5. Save, then use **Play on group**. The stored light reversal is evaluated every time. Changing direction on a photo or in Lights & groups also changes which paired DIY is selected next time.
+
+The original animations remain in Govee. Edit their colors, speed and motion there, then import again; Kodee edits the name and assignments of the pairing. Matching source/control identities keep saved selections through a refresh or rename. Missing versions, foreign-light versions, duplicate devices, or unsupported assignments block the entire group before any command is sent. Recreating a DIY with a new Govee ID requires choosing it again. API keys are excluded from exports; pairs are included with settings/photos.
+
+This feature uses Govee's cloud API, not experimental local streaming. It needs internet and Govee to expose both saved DIYs. Native start times may differ and seamless animation across controllers is not guaranteed. All software/native-selection checks use simulations; actual H6176 API visibility, on-device installation and physical playback still need testing.
+
 ## Photos, saved settings and backups
 
 Settings and photos are stored in the app's private internal files. No account or cloud storage is required. The app reuses the desktop setup format, so photo paths, groups, directions and presets can transfer between platforms.

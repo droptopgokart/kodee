@@ -1,6 +1,6 @@
 import http from 'node:http';
 import path from 'node:path';
-import {readFile} from 'node:fs/promises';
+import {readFile,readdir} from 'node:fs/promises';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {randomUUID} from 'node:crypto';
 import {Store} from './lib/store.mjs';
@@ -9,6 +9,8 @@ import {Player} from './lib/player.mjs';
 import {savePhoto,photoData,decodePhoto} from './lib/photos.mjs';
 import {validateState} from './public/engine.mjs';
 import {identifyLight} from './lib/identify.mjs';
+import {mergeImportedScenes} from './public/diy-model.mjs';
+import {playDiyLook} from './lib/diy-looks.mjs';
 
 const root=path.dirname(fileURLToPath(import.meta.url));
 const types={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.svg':'image/svg+xml'};
@@ -18,6 +20,7 @@ async function body(req){
 }
 export async function createApp({dataDirectory=process.env.FLOW_DATA_DIR||path.join(root,'data'),lan=new GoveeLan(),cloud=new GoveeCloud(process.env.GOVEE_API_KEY||'')}={}){
   const store=new Store(dataDirectory);await store.load();const player=new Player(lan);let queue=Promise.resolve();
+  const allowed=new Map((await readdir(path.join(root,'public'))).filter(name=>/^[a-z0-9.-]+\.(html|mjs|css|svg)$/.test(name)).map(name=>['/'+name,name]));allowed.set('/','index.html');
   lan.on?.('transportError',e=>{player.lastError=`LAN socket error: ${e.message}`;player.stop().catch(()=>{});});
   const exclusive=fn=>{const result=queue.then(fn);queue=result.catch(()=>{});return result;};
   const server=http.createServer(async(req,res)=>{
@@ -63,6 +66,7 @@ export async function createApp({dataDirectory=process.env.FLOW_DATA_DIR||path.j
           if(route==='/api/discover')return {devices:await lan.scan()};
           if(route==='/api/key'){if(typeof input.key!=='string'||input.key.length>256)throw Error('Invalid API key.');cloud.key=input.key.trim();return {connected:!!cloud.key};}
           if(route==='/api/cloud/devices')return {devices:await cloud.devices()};
+          if(route==='/api/diy/play')return playDiyLook(state,input.lookId,cloud,()=>player.stop());
           const light=state.lights.find(l=>l.id===input.lightId);
           if(route==='/api/identify'){
             if(!light||light.transport==='demo')throw Error('Connect a real light before identifying it.');
@@ -71,7 +75,7 @@ export async function createApp({dataDirectory=process.env.FLOW_DATA_DIR||path.j
           if(route==='/api/scenes/import'){
             if(!light?.device)throw Error('Link this light to a cloud device first.');
             const kind=input.kind==='diy'?'diy':'scene',scenes=await cloud.scenes(light,kind),next=structuredClone(state);
-            next.scenes=[...next.scenes.filter(s=>s.lightId!==light.id||s.instance!==(kind==='diy'?'diyScene':'lightScene')),...scenes];
+            next.scenes=mergeImportedScenes(state,light,kind,scenes);
             await store.save(next);return {state:next,count:scenes.length};
           }
           if(route==='/api/scenes/apply'){
@@ -106,8 +110,7 @@ export async function createApp({dataDirectory=process.env.FLOW_DATA_DIR||path.j
         const photo=store.state.photos.find(p=>p.id===route.slice(8));if(!photo)return json({error:'Photo not found.'},404);
         const bytes=await readFile(path.join(store.directory,'photos',photo.file));res.writeHead(200,{'Content-Type':'image/'+(photo.file.endsWith('.jpg')?'jpeg':path.extname(photo.file).slice(1))});return res.end(bytes);
       }
-      const allowed={'/':'index.html','/app.mjs':'app.mjs','/engine.mjs':'engine.mjs','/spaces.mjs':'spaces.mjs','/runtime.mjs':'runtime.mjs','/setup.mjs':'setup.mjs','/setup-model.mjs':'setup-model.mjs','/setup.css':'setup.css','/android.css':'android.css','/style.css':'style.css','/accessibility.css':'accessibility.css','/brand.css':'brand.css','/icon.svg':'icon.svg','/kodee-logo.svg':'kodee-logo.svg'};
-      const file=allowed[route];if(!file)return json({error:'Not found.'},404);
+      const file=allowed.get(route);if(!file)return json({error:'Not found.'},404);
       const bytes=await readFile(path.join(root,'public',file));res.writeHead(200,{'Content-Type':types[path.extname(file)]});res.end(bytes);
     }catch(e){json({error:e.message},400);}
   });

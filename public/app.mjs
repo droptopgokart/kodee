@@ -3,6 +3,7 @@ import {setupSpaces} from './spaces.mjs';
 import {callApi,exportSetup,isAndroid,adaptAndroidUI} from './runtime.mjs';
 import {setupOnboarding} from './setup.mjs';
 import {setupUpdates} from './updates.mjs';
+import {setupDiyEffects} from './diy.mjs';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 export const escapeHTML=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const h=escapeHTML;
@@ -91,6 +92,7 @@ function renderLibrary(){
   $$('[data-delete-preset]').forEach(el=>el.onclick=()=>{state.presets=state.presets.filter(p=>p.id!==el.dataset.deletePreset);markChanged();});
   $('#scenes').innerHTML=state.scenes.length?state.scenes.map(s=>{const l=state.lights.find(l=>l.id===s.lightId);return `<article class="panel library-card"><h2>${h(s.name)}</h2><p>${h(l?.name||'Unknown light')} · ${s.instance==='diyScene'?'DIY':'Govee scene'}</p><p class="fineprint">${l?.reversed?'Saved reversal active: native scene playback blocked.':'Runs on this original light. Native animation cannot be edited.'}</p><button class="button" data-scene="${h(s.id)}" ${l?.reversed?'disabled':''}>Play native scene</button></article>`;}).join(''):'<div class="empty-state">No imported scenes yet. Connect a Govee API key to check what is available.</div>';
   $$('[data-scene]').forEach(el=>el.onclick=act(async()=>{await flushSave();toast((await api('scenes/apply',{sceneId:el.dataset.scene})).message);}));
+  diyEffects?.render();
 }
 $('#export').onclick=act(async()=>{await flushSave();const backup=await api('backup',{});await exportSetup(backup);toast('Setup exported, including photos. No API key included.');});
 $('#import').onchange=act(async e=>{const file=e.target.files[0];if(!file)return;if(file.size>36_000_000)throw Error('Setup file is too large (maximum 36 MB).');const backup=JSON.parse(await file.text());validateState(backup.config||backup);openDialog('<h2>Restore this setup?</h2><p>This replaces your current lights, groups, directions, photo placements and pattern library. Your previous settings are kept in config.backup.json.</p>',async()=>{await flushSave();const restored=await api('restore',backup);state=restored;revision=savedRevision=0;renderAll();toast('Setup restored.');});e.target.value='';});
@@ -123,6 +125,6 @@ function drawRoof(time){
   ctx.fillStyle='#75849a';ctx.font='10px system-ui';ctx.textAlign='center';ctx.fillText('LEFT EDGE',left+20,top+120);ctx.fillText('RIGHT EDGE',right-20,top+120);ctx.fillStyle='#9aabc1';ctx.fillRect(center-2,top-4,4,10);ctx.font='9px system-ui';ctx.fillText('CENTER JOIN',center,top-11);
 }
 function animate(now){const dt=Math.min(.1,(now-lastTime)/1000);lastTime=now;if(!paused)previewTime+=dt;const time=runStatus.running&&runStatus.startedAt?(Date.now()-runStatus.startedAt)/1000:previewTime;if(state){if(!$('#studio').hidden)drawRoof(time);spaces.draw(time);}requestAnimationFrame(animate);}
-let spaces,setupGuide;
-try{adaptAndroidUI();state=await api('state');spaces=setupSpaces({getState:()=>state,setState:s=>{state=s;},markChanged,flushSave,api,toast,openDialog,showTab,escapeHTML:h});setupGuide=setupOnboarding({getState:()=>state,setState:s=>{state=s;},markChanged,flushSave,api,toast,showTab,renderAll,escapeHTML:h});$('#pausePreview').textContent=paused?'Resume preview':'Pause preview';renderAll();poll();requestAnimationFrame(animate);setupGuide.autoStart().catch(e=>toast(e.message,true));setupUpdates({api,toast,flushSave,showTab});}
+let spaces,setupGuide,diyEffects;
+try{adaptAndroidUI();state=await api('state');spaces=setupSpaces({getState:()=>state,setState:s=>{state=s;},markChanged,flushSave,api,toast,openDialog,showTab,escapeHTML:h});setupGuide=setupOnboarding({getState:()=>state,setState:s=>{state=s;},markChanged,flushSave,api,toast,showTab,renderAll,escapeHTML:h});diyEffects=setupDiyEffects({getState:()=>state,setState:s=>{state=s;},markChanged,flushSave,api,toast,renderAll,openDialog,escapeHTML:h});$('#pausePreview').textContent=paused?'Resume preview':'Pause preview';renderAll();poll();requestAnimationFrame(animate);setupGuide.autoStart().catch(e=>toast(e.message,true));setupUpdates({api,toast,flushSave,showTab});}
 catch(e){toast(`Could not load app: ${e.message}`,true);}

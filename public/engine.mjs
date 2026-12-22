@@ -1,3 +1,4 @@
+import {validateDiyLooks} from './diy-model.mjs';
 export const PATTERNS = [
   ['chase', 'Color chase', 'A ribbon of color in motion'],
   ['rainbow', 'Rainbow flow', 'The full spectrum, edge to edge'],
@@ -31,7 +32,7 @@ export function defaultSetup(){return {version:1,step:0,started:false,completed:
 export function initialState(){return {version:1,lights:[
   {id:'demo-left',name:'Left soffit',model:'Not connected',ip:'',segments:30,reversed:true,transport:'demo'},
   {id:'demo-right',name:'Right soffit',model:'Not connected',ip:'',segments:30,reversed:false,transport:'demo'}
-],groups:[{id:'front',name:'Front soffit',members:['demo-left','demo-right'],layout:'continuous'}],selectedGroup:'front',effect:structuredClone(DEFAULT_EFFECT),presets:[],scenes:[],photos:[],activePhoto:null,setup:defaultSetup()};}
+],groups:[{id:'front',name:'Front soffit',members:['demo-left','demo-right'],layout:'continuous'}],selectedGroup:'front',effect:structuredClone(DEFAULT_EFFECT),presets:[],scenes:[],diyLooks:[],photos:[],activePhoto:null,setup:defaultSetup()};}
 export function validateState(input){
   const s=structuredClone(input);
   const check=(ok,msg)=>{if(!ok)throw Error(msg);};
@@ -64,6 +65,7 @@ export function validateState(input){
   for(const p of s.presets){check(label(p.id)&&label(p.name),'Invalid preset.');p.effect=validateEffect(p.effect);}
   check(Array.isArray(s.scenes)&&s.scenes.length<=3000,'Invalid scene library.');
   for(const scene of s.scenes)check(label(scene.id)&&label(scene.name)&&label(scene.lightId)&&typeof scene.type==='string'&&['lightScene','diyScene'].includes(scene.instance)&&scene.value!==undefined,'Invalid Govee scene.');
+  validateDiyLooks(s);
   s.photos??=[];s.activePhoto??=null;
   check(Array.isArray(s.photos)&&s.photos.length<=12,'Use up to 12 photo spaces.');
   const photoIds=new Set();

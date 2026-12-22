@@ -11,6 +11,8 @@ import java.util.UUID;
 final class GoveeCloud {
     private String key="";
     private long waitUntil;
+    private long nextControlAt;
+    private final java.util.Map<String,Long> deviceControlAt=new java.util.HashMap<>();
     void setKey(String k) throws Exception {StateStore.require(k.length()<=256,"Invalid API key.");key=k.trim();}
     boolean connected(){return !key.isEmpty();}
     private JSONObject call(String path,JSONObject payload) throws Exception {
@@ -27,5 +29,5 @@ final class GoveeCloud {
         JSONObject response=call("device/"+("diy".equals(kind)?"diy-scenes":"scenes"),new JSONObject().put("sku",light.getString("model")).put("device",light.getString("device")));JSONArray result=new JSONArray(),capabilities=response.getJSONObject("payload").optJSONArray("capabilities");if(capabilities==null)return result;
         for(int i=0;i<capabilities.length();i++){JSONObject capability=capabilities.getJSONObject(i);JSONArray options=capability.getJSONObject("parameters").optJSONArray("options");if(options==null)continue;for(int j=0;j<options.length();j++){JSONObject o=options.getJSONObject(j);result.put(new JSONObject().put("id",UUID.randomUUID().toString()).put("lightId",light.getString("id")).put("name",o.getString("name")).put("type",capability.getString("type")).put("instance",capability.getString("instance")).put("value",o.get("value")));}}return result;
     }
-    void apply(JSONObject light,JSONObject scene) throws Exception {call("device/control",new JSONObject().put("sku",light.getString("model")).put("device",light.getString("device")).put("capability",new JSONObject().put("type",scene.getString("type")).put("instance",scene.getString("instance")).put("value",scene.get("value"))));}
+    synchronized void apply(JSONObject light,JSONObject scene) throws Exception {String device=light.getString("device");long wait=Math.max(nextControlAt,deviceControlAt.containsKey(device)?deviceControlAt.get(device):0)-System.currentTimeMillis();if(wait>0)Thread.sleep(wait);long now=System.currentTimeMillis();nextControlAt=now+110;deviceControlAt.put(device,now+550);call("device/control",new JSONObject().put("sku",light.getString("model")).put("device",device).put("capability",new JSONObject().put("type",scene.getString("type")).put("instance",scene.getString("instance")).put("value",scene.get("value"))));}
 }

@@ -18,3 +18,4 @@ jobs:
           java-version: '21'
       - run: npm test
       - run: node scripts/test-update-policy.mjs
+      - run: node scripts/test-native-diy.mjs

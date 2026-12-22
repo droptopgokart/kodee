@@ -99,6 +99,7 @@ public final class MainActivity extends Activity {
                 String screen=new JSONObject(request.json).getString("screen");Intent intent;
                 if("govee".equals(screen)){intent=getPackageManager().getLaunchIntentForPackage("com.govee.home");if(intent==null)throw new Exception("Govee Home isn’t installed yet. Tap ‘I need to install Govee Home’, then return to Kodee.");}
                 else if("store".equals(screen))intent=new Intent(Intent.ACTION_VIEW,Uri.parse("https://play.google.com/store/apps/details?id=com.govee.home"));
+                else if("apiHelp".equals(screen))intent=new Intent(Intent.ACTION_VIEW,Uri.parse("https://developer.govee.com/reference/apply-you-govee-api-key"));
                 else if("wifi".equals(screen))intent=new Intent(android.provider.Settings.ACTION_WIFI_SETTINGS);
                 else if("permissions".equals(screen))intent=new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.fromParts("package",getPackageName(),null));
                 else throw new Exception("Unknown setup screen.");startActivity(intent);reply(request.id,new JSONObject().put("opened",true),null);return;

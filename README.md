@@ -25,6 +25,7 @@ For the desktop version, the computer must stay on while it streams a custom eff
 - Local LAN discovery, connection checks, on/off and solid group colors.
 - First-launch guided setup with Govee Home shortcuts, illustrated LAN Control steps, missing-setting help, discovery and friendly naming. Progress is saved when switching apps.
 - GitHub release updates with optional daily checks, verified downloads and Android-confirmed installation.
+- Guided pairing of two Govee DIY versions per light. Group playback selects the forward or reversed version from that light's persistent direction setting. Edit pairings in Kodee; edit the actual DIY design in Govee Home.
 - Optional Govee Platform API device linking and import/playback of available scene and DIY references.
 - Export/restore of the complete setup, including photos. API keys are excluded.
 
@@ -46,7 +47,7 @@ The shipped setup uses two **preview lights**, and no network scan or physical l
 
 **No outdoor Govee model has been physically verified with this app yet.** Some outdoor models do not expose compatible streaming, and newer devices can use a different protocol. Model numbers and a physical test at your neighbor's home are needed before claiming the original reversal problem is solved on their lights. No controller replacement or Bluetooth protocol work has been performed.
 
-**Govee DIY/scene import:** Enter the neighbor's own API key in Connections, list devices, link each returned device to the corresponding local light, then import DIYs or scenes. Govee returns scene names and control values, not editable animation frames. Imported native scenes cannot be automatically reversed, stitched together or retargeted to arbitrary devices. Playback is deliberately blocked on a light with its saved reversal enabled. Use Studio patterns for corrected group motion. Scene imports do not overwrite orientation settings. A cloud API key is optional for LAN features and is kept only in server memory unless supplied through the `GOVEE_API_KEY` environment variable.
+**Govee DIY/scene import:** In **My library > Set up a DIY effect**, follow the guide to save clockwise and counterclockwise versions in Govee Home for each light, connect your own API key, import the saved versions and assign Forward/Reversed versions. H6176's DIY direction controls were confirmed by the user; actual cloud visibility/playback has not yet been tested with those strips. Kodee saves the pairings and selects each light's version at play time using its persistent direction. Re-importing preserves a pairing when its source device and control value are unchanged, including renamed DIYs. Deleted or relinked versions require a new selection before the group can play. Original native scenes remain blocked on reversed lights; they are not automatically converted. Edit colors, timing and motion in Govee Home. Native effects may start at different times and are not one continuous group canvas. Internet and a Govee API key are required for this feature. Keys remain in session memory; reconnect after restarting the app. LAN power/color does not need a key. Advanced scene import is also available in Connections. Scene imports do not overwrite light directions.
 
 No cloud credentials were used during development and no real lights were controlled in testing.
 
