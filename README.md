@@ -2,6 +2,8 @@
 
 A standalone local Govee light studio for your neighbor, previously named Soffit Flow. No Home Assistant, MQTT broker or hub is required. The cyan Kodee vector wordmark uses rounded lettering, angled e crossbars and a dotted K inspired by the supplied branding reference. Kodee is an independent app and is not affiliated with Govee.
 
+**Project status:** Automatic reversal and seamless joining of original Govee premade effects on H6176 are not implemented. Current releases provide supporting UI, basic controls and an optional DIY pairing workaround. That workaround does not satisfy the requested one-light experience. [The primary requirement and physical acceptance test](PRODUCT_REQUIREMENTS.md) govern further work.
+
 ## Android
 
 [Download the latest Android release](https://github.com/droptopgokart/kodee/releases/latest). Kodee checks for stable GitHub releases once a day when opened. Use **Connections > Keep Kodee up to date** to check manually, download and open Android's update installer. Settings and photos are preserved by an in-place update.

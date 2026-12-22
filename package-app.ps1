@@ -11,7 +11,7 @@ foreach ($folder in @('app','tests')) {
     Copy-Item -LiteralPath (Join-Path $projectRoot ('android\' + $folder)) -Destination (Join-Path $stagePath 'android') -Recurse
 }
 Copy-Item -LiteralPath (Join-Path $projectRoot 'android\signing-certificate.sha256') -Destination (Join-Path $stagePath 'android')
-foreach ($file in @('server.mjs','package.json','README.md','ANDROID.md','REFERENCES.md','RELEASE_NOTES.md','Start Soffit Flow.cmd','.gitignore')) {
+foreach ($file in @('server.mjs','package.json','README.md','ANDROID.md','REFERENCES.md','RELEASE_NOTES.md','PRODUCT_REQUIREMENTS.md','Start Soffit Flow.cmd','.gitignore')) {
     Copy-Item -LiteralPath (Join-Path $projectRoot $file) -Destination $stagePath
 }
 Copy-Item -LiteralPath (Join-Path $projectRoot 'artifacts\Kodee-Android.apk') -Destination (Join-Path $stagePath 'Kodee-Android.apk')
