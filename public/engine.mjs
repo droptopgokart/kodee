@@ -32,7 +32,7 @@ export function defaultSetup(){return {version:1,step:0,started:false,completed:
 export function initialState(){return {version:1,lights:[
   {id:'demo-left',name:'Left soffit',model:'Not connected',ip:'',segments:30,reversed:true,transport:'demo'},
   {id:'demo-right',name:'Right soffit',model:'Not connected',ip:'',segments:30,reversed:false,transport:'demo'}
-],groups:[{id:'front',name:'Front soffit',members:['demo-left','demo-right'],layout:'continuous'}],selectedGroup:'front',effect:structuredClone(DEFAULT_EFFECT),presets:[],scenes:[],diyLooks:[],photos:[],activePhoto:null,setup:defaultSetup()};}
+],groups:[{id:'front',name:'Front soffit',members:['demo-left','demo-right'],layout:'continuous'}],selectedGroup:'front',selectedLightId:null,effect:structuredClone(DEFAULT_EFFECT),presets:[],scenes:[],diyLooks:[],photos:[],activePhoto:null,setup:defaultSetup()};}
 export function validateState(input){
   const s=structuredClone(input);
   const check=(ok,msg)=>{if(!ok)throw Error(msg);};
@@ -46,12 +46,12 @@ export function validateState(input){
     check(label(l.name)&&typeof l.model==='string'&&l.model.length<=100,'Give each light a name and model.');
     check(Number.isInteger(l.segments)&&l.segments>=1&&l.segments<=200,'Segments must be between 1 and 200.');
     check(typeof l.reversed==='boolean','Light direction must be true or false.');
-    check(['demo','lan','dreamview'].includes(l.transport),'Unknown light connection.');
+    check(['demo','lan','dreamview','catalog'].includes(l.transport),'Unknown light connection.');
     check(typeof l.ip==='string','IP address must be text.');
-    if(l.transport!=='demo')check(isPrivateIP(l.ip),'Use a private IPv4 address on your local network.');
+    if(['lan','dreamview'].includes(l.transport))check(isPrivateIP(l.ip),'Use a private IPv4 address on your local network.');
     if(l.transport==='dreamview')check(l.streamingConfirmed===true,'Confirm DreamView support before enabling streaming.');
   }
-  const real=s.lights.filter(l=>l.transport!=='demo');
+  const real=s.lights.filter(l=>['lan','dreamview'].includes(l.transport));
   check(new Set(real.map(l=>l.ip)).size===real.length,'The same physical light cannot have two entries.');
   const groups=new Set();
   for(const g of s.groups){
@@ -60,6 +60,7 @@ export function validateState(input){
     check(Array.isArray(g.members)&&g.members.length<=50&&g.members.every(id=>ids.has(id))&&new Set(g.members).size===g.members.length,'Group members must refer to unique, existing lights.');
   }
   check(groups.has(s.selectedGroup),'Select an existing group.');
+  s.selectedLightId??=null;check(s.selectedLightId===null||typeof s.selectedLightId==='string','Invalid selected light.');if(!ids.has(s.selectedLightId))s.selectedLightId=null;
   s.effect=validateEffect(s.effect);
   check(Array.isArray(s.presets)&&s.presets.length<=100,'Use up to 100 saved patterns.');
   for(const p of s.presets){check(label(p.id)&&label(p.name),'Invalid preset.');p.effect=validateEffect(p.effect);}

@@ -23,7 +23,7 @@ export function setupSpaces({getState,setState,markChanged,flushSave,api,toast,o
   for(const id of ['photoUpload','photoUploadEmpty'])$('#'+id).onchange=action(async e=>{const file=e.target.files[0];e.target.value='';await upload(file);});
   $$('.upload-label').forEach(label=>label.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();label.querySelector('input').click();}});
   $('#photoSelect').onchange=e=>{getState().activePhoto=e.target.value;cancelDrawing();markChanged();};
-  $('#spaceGroup').onchange=e=>{getState().selectedGroup=e.target.value;markChanged();};
+  $('#spaceGroup').onchange=e=>{getState().selectedGroup=e.target.value;getState().selectedLightId=null;markChanged();};
   $('#spaceToStudio').onclick=()=>showTab('studio');
   $('#renameSpace').onclick=()=>nameDialog('Rename photo space',photo().name,async name=>{photo().name=name;markChanged();await flushSave();});
   $('#removeSpace').onclick=()=>{const p=photo();openDialog(`<h2>Remove ${h(p.name)}?</h2><p>This removes the photo and its placements from your workspace. Your lights, their saved directions and groups stay available.</p>`,async()=>{const s=getState();s.photos=s.photos.filter(x=>x.id!==p.id);s.activePhoto=s.photos[0]?.id||null;cancelDrawing();markChanged();await flushSave();});};
@@ -36,7 +36,7 @@ export function setupSpaces({getState,setState,markChanged,flushSave,api,toast,o
     if(points.length<2)return toast('Add at least two points: controller connection and far end.',true);
     const p=photo();p.placements=p.placements.filter(x=>x.lightId!==drawing);p.placements.push({lightId:drawing,points:structuredClone(points)});cancelDrawing();markChanged();toast('Light path saved. Set its flow direction beside the photo.');
   };
-  $('#groupFromPhoto').onclick=()=>{const p=photo();if(!p?.placements.length)return toast('Place at least one light first.',true);nameDialog('Group the lights in this photo',p.name,async name=>{const s=getState(),members=[...p.placements].sort((a,b)=>Math.min(...a.points.map(v=>v[0]))-Math.min(...b.points.map(v=>v[0]))).map(p=>p.lightId),id=crypto.randomUUID();s.groups.push({id,name,members,layout:'continuous'});s.selectedGroup=id;markChanged();await flushSave();toast('Group created. Check its left-to-right order in Lights & groups.');});};
+  $('#groupFromPhoto').onclick=()=>{const p=photo();if(!p?.placements.length)return toast('Place at least one light first.',true);nameDialog('Group the lights in this photo',p.name,async name=>{const s=getState(),members=[...p.placements].sort((a,b)=>Math.min(...a.points.map(v=>v[0]))-Math.min(...b.points.map(v=>v[0]))).map(p=>p.lightId),id=crypto.randomUUID();s.groups.push({id,name,members,layout:'continuous'});s.selectedGroup=id;s.selectedLightId=null;markChanged();await flushSave();toast('Group created. Check its left-to-right order in Lights & groups.');});};
   function updateDrawing(){
     $('#finishPath').hidden=!drawing;$('#undoPoint').hidden=!drawing;$('#cancelPath').hidden=!drawing;
     $('#finishPath').disabled=points.length<2;$('#undoPoint').disabled=!points.length;

@@ -23,3 +23,8 @@ Reviewed 2026-12-21; guided setup references added 2026-12-22.
 - Android temporary URI grants: https://developer.android.com/guide/topics/manifest/provider-element#grnturi
 
 The DreamView adapter is an experimental implementation of the described wire format. No model support is inferred from LAN discovery. No encrypted protocol is analyzed or bypassed. Imported native scenes are opaque control references and are never represented as editable/reversible frame sequences.
+
+Discovery references (2026-12-22):
+- Android Bluetooth permissions: https://developer.android.com/develop/connectivity/bluetooth/bt-permissions
+- Bounded BLE scanning: https://developer.android.com/develop/connectivity/bluetooth/ble/find-ble-devices
+- Maintainer-documented Govee advertisement name prefixes: https://github.com/natekspencer/hacs-govee_ble

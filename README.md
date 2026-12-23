@@ -16,6 +16,12 @@ Install **Node.js 22 or newer**, then double-click **Start Soffit Flow.cmd** on 
 
 For the desktop version, the computer must stay on while it streams a custom effect and the server binds to localhost only. The Android APK instead runs its own native discovery, storage and playback on the phone. Closing the desktop browser does not stop playback; use **Stop playback** before closing the launcher. A graceful server shutdown releases DreamView streaming mode. If the process is force-closed, use Govee Home to select a color or scene again.
 
+## Saved lights and control selection
+
+In Light studio, choose a saved individual light or a group using the selector at the top. Power, solid color and brightness controls send to that selection. Saved lights survive restarts and are excluded from new-device results; known LAN addresses refresh on opening. Moving patterns remain explicitly marked as previews until compatible streaming is verified.
+
+Connections combines LAN, account inventory (own API key), and optional Android Bluetooth discovery. New lighting model families are shown. Account/Bluetooth-only discoveries can be saved for photo layouts with direct local controls disabled until connected. This broadens coverage; it does not guarantee every model or identify hidden/non-advertising/offline devices.
+
 ## What is built
 
 - Persistent reverse setting per physical light, inherited by every Studio effect and group.

@@ -7,7 +7,7 @@ const devices=[{ip:'10.0.0.20',model:'H6173',device:'AA:BB:01'},{ip:'10.0.0.21',
 test('first launch opens guidance, older setups migrate, and configured users can opt in',()=>{
   const state=initialState();assert.equal(shouldStartSetup(state),true);delete state.setup;assert.deepEqual(validateState(state).setup,defaultSetup());
   state.lights[0].transport='lan';state.lights[0].ip='10.0.0.20';assert.equal(shouldStartSetup(state),false);
-  state.setup={...defaultSetup(),started:true,step:1};assert.equal(shouldStartSetup(state),true);
+  state.setup={...defaultSetup(),started:true,step:1};assert.equal(shouldStartSetup(state),false,'saved lights must not reopen discovery');
   state.setup.dismissed=true;assert.equal(shouldStartSetup(state),false);state.setup.dismissed=false;state.setup.completed=true;assert.equal(shouldStartSetup(state),false);
 });
 test('discovered lights connect without typed addresses and preserve photo mappings and device orientation',()=>{

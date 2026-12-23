@@ -1,19 +1,9 @@
-Kodee 0.2.4 adds DIY effects that follow each light's saved direction.
+Kodee 0.2.5 fixes saved-light discovery and adds clear Studio target controls.
 
-- My library walks you through saving clockwise/counterclockwise versions in Govee Home, connecting your own API key, importing DIYs and choosing both versions for each light.
-- Play on group chooses each light's version using its persistent Forward/Reversed setting. Pairings survive exports, restarts and re-imports when the source/control identity is unchanged. Missing or mismatched versions block playback before any group commands are sent.
-- Fixed desktop web-module routing so all shipped app screens load.
+- Light studio now has a top-level individual-light/group selector and direct on/off, solid-color and brightness controls. The selected target is remembered. Commands are scoped to that target, with group reachability checked before writes.
+- Saved lights no longer reopen setup discovery or appear as new devices. Known LAN addresses refresh on launch without adding unknown lights or resetting saved direction/names/photos.
+- Discovery combines home Wi-Fi, account inventory via the owner's API key, and optional foreground Bluetooth scanning on Android. New model families are no longer excluded by the old prefix allowlist. Exact known identities merge; uncertain Bluetooth aliases stay separate.
+- Account/Bluetooth-only discoveries can be saved for photo layouts, with unsupported local controls disabled. Universal discovery is not guaranteed for offline, hidden or API-unsupported models.
+- Moving-pattern tiles are explicitly labeled Preview when streaming is unverified. This release does not solve the core seamless reversal of original Govee premade effects on H6176, nor verify moving output on H6056/H6062.
 
-H6176's DIY direction control was confirmed by the user. Actual API visibility and playback still need testing on those strips. Edit designs in Govee Home, then import again. This feature selects saved versions; it does not extract animation data or reverse built-in scenes. Internet and your own API key are required. The key stays only for the app session. Native effects may start at different times; seamless group timing is not guaranteed.
-
-Also includes the previous release's GitHub updater:
-
-- Checks for a new stable version once a day when the Android app opens, with an optional automatic-check switch.
-- Connections includes Check for updates, Download update and Install update, with plain Android installation instructions.
-- Refreshed cyan Kodee lettering and a rounded white/cyan Android icon with the requested dotted-stroke style.
-- Downloaded updates must match GitHub's SHA-256 digest, Kodee's package, a higher Android version code and the installed signing certificate.
-- Includes the beginner Govee LAN Control guide, saved device directions, groups, photo spaces and the Android startup packaging fix.
-
-Install Kodee-Android.apk over your existing Kodee installation. Saved settings and photos remain in place. Android requires you to confirm installation; Kodee does not install updates silently.
-
-This is a development-signed direct-install release, not a Play Store listing. Physical Android installation and Govee hardware behavior still need on-device testing. Custom moving effects depend on the exact Govee model; basic-LAN devices support power and solid color.
+Update over the existing Kodee app to retain data, or use Connections > Check for updates. Bluetooth scanning is opt-in. Android 12+ requests Nearby devices permission; Android 8–11 additionally requires Location permission/services, without reading or storing location. Radio/physical light behavior still needs on-device testing. This is a development-signed direct-install release.

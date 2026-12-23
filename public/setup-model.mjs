@@ -1,6 +1,7 @@
 import {defaultSetup,validateState} from './engine.mjs';
-export function isLightingDevice(device){return /^H(?:6[0-9]|70)[A-Z0-9]{2}$/i.test(device.model||'');}
-export function shouldStartSetup(state){const setup=state.setup||defaultSetup();return !setup.completed&&!setup.dismissed&&(setup.started||!state.lights.some(l=>l.transport!=='demo'));}
+import {deviceKind} from './discovery-model.mjs';
+export function isLightingDevice(device){return deviceKind(device)!=='other'&&/^H[A-Z0-9]{4}$/i.test(device.model||device.sku||'');}
+export function shouldStartSetup(state){const setup=state.setup||defaultSetup(),hasSaved=state.lights.some(l=>l.transport!=='demo');return !setup.completed&&!setup.dismissed&&(!hasSaved||setup.started&&setup.step>=3&&setup.lightIds.length>0);}
 export function addSetupLights(input,devices,selected,idFactory=()=>crypto.randomUUID()){
   const state=validateState(input),chosen=devices.filter(d=>selected.includes(d.ip));
   if(!chosen.length)throw Error('Choose at least one light to add.');
@@ -19,7 +20,7 @@ export function addSetupLights(input,devices,selected,idFactory=()=>crypto.rando
   let group=state.setup.groupId&&state.groups.find(g=>g.id===state.setup.groupId);
   if(!group&&!hadReal)group=state.groups.find(g=>g.id===state.selectedGroup);
   if(!group){group={id:idFactory(),name:'My lights',members:[],layout:'continuous'};state.groups.push(group);}
-  group.members=ids;state.selectedGroup=group.id;
+  group.members=ids;state.selectedGroup=group.id;state.selectedLightId=null;
   state.setup={...state.setup,started:true,dismissed:false,lanEnabled:true,step:3,lightIds:ids,groupId:group.id};
   return validateState(state);
 }

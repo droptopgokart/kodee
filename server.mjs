@@ -11,6 +11,7 @@ import {validateState} from './public/engine.mjs';
 import {identifyLight} from './lib/identify.mjs';
 import {mergeImportedScenes} from './public/diy-model.mjs';
 import {playDiyLook} from './lib/diy-looks.mjs';
+import {controlView} from './public/control-model.mjs';
 
 const root=path.dirname(fileURLToPath(import.meta.url));
 const types={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.svg':'image/svg+xml'};
@@ -61,15 +62,16 @@ export async function createApp({dataDirectory=process.env.FLOW_DATA_DIR||path.j
             await player.stop();for(const p of next.photos)await savePhoto(store.directory,p.id,images.find(i=>i.id===p.id).data);
             return store.save(next);
           }
-          if(route==='/api/play')return player.start(state,input.groupId||state.selectedGroup);
+          if(route==='/api/play'){const target=controlView(state,input);return player.start(target,target.selectedGroup);}
           if(route==='/api/stop')return player.stop();
           if(route==='/api/discover')return {devices:await lan.scan()};
+          if(route==='/api/connections/refresh')return {devices:await lan.scan()};
           if(route==='/api/key'){if(typeof input.key!=='string'||input.key.length>256)throw Error('Invalid API key.');cloud.key=input.key.trim();return {connected:!!cloud.key};}
           if(route==='/api/cloud/devices')return {devices:await cloud.devices()};
           if(route==='/api/diy/play')return playDiyLook(state,input.lookId,cloud,()=>player.stop());
           const light=state.lights.find(l=>l.id===input.lightId);
           if(route==='/api/identify'){
-            if(!light||light.transport==='demo')throw Error('Connect a real light before identifying it.');
+            if(!light||!['lan','dreamview'].includes(light.transport))throw Error('This light needs a local control connection before it can blink. Use Wi-Fi discovery in Connections.');
             await identifyLight(lan,light.ip);return {message:'Blink command sent. Check the physical light.'};
           }
           if(route==='/api/scenes/import'){
@@ -85,18 +87,21 @@ export async function createApp({dataDirectory=process.env.FLOW_DATA_DIR||path.j
             await player.stop();await cloud.applyScene(target,scene);return {message:'Govee accepted the scene command. Physical output unverified.'};
           }
           if(route==='/api/light/status'){
-            if(!light||light.transport==='demo')throw Error('Configure a real LAN light first.');
+            if(!light||!['lan','dreamview'].includes(light.transport))throw Error('This light has no local control connection yet.');
             return {state:await lan.status(light.ip),message:'Light replied. This does not verify DreamView segment support.'};
           }
-          if(route==='/api/power'||route==='/api/solid'){
-            const group=state.groups.find(g=>g.id===(input.groupId||state.selectedGroup));if(!group?.members.length)throw Error('Add lights first.');
+          if(route==='/api/power'||route==='/api/solid'||route==='/api/brightness'){
+            const target=controlView(state,input),group=target.groups.find(g=>g.id===target.selectedGroup);if(!group?.members.length)throw Error('Add lights first.');
             const lights=group.members.map(id=>state.lights.find(l=>l.id===id));
-            if(lights.some(l=>l.transport==='demo'))throw Error('This group contains preview lights. Connect them before sending LAN commands.');
+            if(lights.some(l=>!['lan','dreamview'].includes(l.transport)))throw Error('Every group light needs a local control connection before sending LAN commands.');
             if(route==='/api/power'&&typeof input.on!=='boolean')throw Error('Power must be true or false.');
             if(route==='/api/solid'&&!/^#[a-f0-9]{6}$/i.test(input.color))throw Error('Choose a color.');
+            if(route==='/api/brightness'&&(!Number.isInteger(input.value)||input.value<1||input.value>100))throw Error('Brightness must be between 1 and 100.');
+            for(const l of lights)try{await lan.status(l.ip);}catch{throw Error(`${l.name} did not reply. Check that it is powered on, on the same Wi-Fi, and has LAN Control enabled.`);}
             await player.stop();const results=[];
             for(const l of lights){try{
               if(route==='/api/power')await lan.send(l.ip,'turn',{value:input.on?1:0});
+              else if(route==='/api/brightness')await lan.send(l.ip,'brightness',{value:input.value});
               else{const color=Object.fromEntries(['r','g','b'].map((key,i)=>[key,parseInt(input.color.slice(1+i*2,3+i*2),16)]));await lan.send(l.ip,'turn',{value:1});await lan.send(l.ip,'brightness',{value:state.effect.brightness});await lan.send(l.ip,'colorwc',{color,colorTemInKelvin:0});}
               results.push({name:l.name,sent:true});
             }catch(e){results.push({name:l.name,sent:false,error:e.message});}}

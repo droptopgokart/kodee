@@ -104,9 +104,14 @@ public final class MainActivity extends Activity {
                 else if("permissions".equals(screen))intent=new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.fromParts("package",getPackageName(),null));
                 else throw new Exception("Unknown setup screen.");startActivity(intent);reply(request.id,new JSONObject().put("opened",true),null);return;
             }
-            boolean local=Arrays.asList("discover","light/status","power","solid","identify").contains(request.route),playReal=false;
-            if("play".equals(request.route)){JSONObject state=NativeRuntime.store.get(),input=new JSONObject(request.json);PatternEngine.Group group=StateStore.group(state,input.optString("groupId",state.getString("selectedGroup")));for(PatternEngine.Light light:group.lights)playReal|=!"demo".equals(light.transport);local=playReal;}
+            if("connections/refresh".equals(request.route)&&Build.VERSION.SDK_INT>=37&&checkSelfPermission(LOCAL_PERMISSION)!=PackageManager.PERMISSION_GRANTED){reply(request.id,new JSONObject().put("skipped",true),null);return;}
+            boolean local=Arrays.asList("discover","connections/refresh","light/status","power","solid","brightness","identify").contains(request.route),playReal=false;
+            if("play".equals(request.route)){JSONObject state=NativeRuntime.store.get(),input=new JSONObject(request.json);PatternEngine.Group group=StateStore.controlGroup(state,input);for(PatternEngine.Light light:group.lights)playReal|=!"demo".equals(light.transport);local=playReal;}
             List<String> permissions=new ArrayList<>();if(local&&Build.VERSION.SDK_INT>=37&&checkSelfPermission(LOCAL_PERMISSION)!=PackageManager.PERMISSION_GRANTED)permissions.add(LOCAL_PERMISSION);
+            if("discover/bluetooth".equals(request.route)){
+                String[] needed=Build.VERSION.SDK_INT>=31?new String[]{"android.permission.BLUETOOTH_SCAN","android.permission.BLUETOOTH_CONNECT"}:new String[]{"android.permission.ACCESS_FINE_LOCATION"};
+                for(String permission:needed)if(checkSelfPermission(permission)!=PackageManager.PERMISSION_GRANTED)permissions.add(permission);
+            }
             if(playReal&&Build.VERSION.SDK_INT>=33&&checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=PackageManager.PERMISSION_GRANTED&&!getPreferences(MODE_PRIVATE).getBoolean("askedNotifications",false)){permissions.add("android.permission.POST_NOTIFICATIONS");getPreferences(MODE_PRIVATE).edit().putBoolean("askedNotifications",true).apply();}
             if(!permissions.isEmpty()){if(permissionRequest!=null)throw new Exception("Finish the current Android permission prompt first.");permissionRequest=request;requestPermissions(permissions.toArray(new String[0]),PERMISSIONS);return;}
             dispatch(request);
@@ -121,7 +126,7 @@ public final class MainActivity extends Activity {
     }
     @Override public void onRequestPermissionsResult(int requestCode,String[] permissions,int[] results){
         super.onRequestPermissionsResult(requestCode,permissions,results);if(requestCode!=PERMISSIONS||permissionRequest==null)return;Request request=permissionRequest;permissionRequest=null;
-        for(int i=0;i<permissions.length;i++)if(LOCAL_PERMISSION.equals(permissions[i])&&(i>=results.length||results[i]!=PackageManager.PERMISSION_GRANTED)){reply(request.id,null,"Local-network permission is needed to find and control lights. You can allow it in Android Settings > Apps > Kodee > Permissions.");return;}dispatch(request);
+        for(int i=0;i<permissions.length;i++)if((LOCAL_PERMISSION.equals(permissions[i])||"discover/bluetooth".equals(request.route))&&(i>=results.length||results[i]!=PackageManager.PERMISSION_GRANTED)){reply(request.id,null,"discover/bluetooth".equals(request.route)?"Bluetooth discovery permission wasn’t allowed. You can still use Wi-Fi and account discovery, or enable the requested permission in Android Settings > Apps > Kodee.":"Local-network permission is needed to find and control lights. You can allow it in Android Settings > Apps > Kodee > Permissions.");return;}dispatch(request);
     }
     private void beginExport(Request request) throws Exception {
         if(exportRequest!=null)throw new Exception("Finish the current export first.");JSONObject input=new JSONObject(request.json);String data=input.getString("data");StateStore.require(data.length()<=36000000,"Backup is too large.");exportRequest=request;exportData=data;

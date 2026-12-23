@@ -1,0 +1,26 @@
+import {isAndroid} from './runtime.mjs';
+import {discoveryInventory,addDiscoveredLight,deviceIdentity,savedDevice,refreshSavedConnections} from './discovery-model.mjs';
+
+export function setupDiscovery({getState,setState,markChanged,flushSave,api,toast,openDialog,renderAll,escapeHTML:h}){
+  const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],sources={lan:[],cloud:[],ble:[]},status={lan:'Not checked yet',cloud:'Connect your Govee account to check',ble:isAndroid?'Optional nearby Bluetooth scan':'Available in the Android app'};let busy=false,inventory=[];
+  async function scan(source){
+    status[source]='Looking…';render();try{const result=await api(source==='lan'?'discover':source==='ble'?'discover/bluetooth':'cloud/devices',{});sources[source]=result.devices||[];status[source]=`${sources[source].length} ${source==='ble'?'nearby signals':'devices'} found`;}catch(e){status[source]=e.message;sources[source]=[];}render();
+  }
+  async function search(){if(busy)return;busy=true;render();try{await flushSave();let connected=false;try{connected=(await api('status')).cloudConnected;}catch{}await scan('lan');if(connected)await scan('cloud');if(isAndroid&&$('#includeBluetooth').checked)await scan('ble');const refreshed=refreshSavedConnections(getState(),sources.lan);if(refreshed.count){setState(refreshed.state);markChanged();await flushSave();}}finally{busy=false;render();}}
+  function connect(){
+    openDialog('<h2>Find lights in your Govee account</h2><p>Govee’s account API can list additional lights that don’t appear over Wi-Fi. It requires your own API key, not your password. Some models are not exposed by this API.</p><button type="button" id="discoveryKeyHelp" class="text-button">Show Govee’s illustrated key instructions</button><label class="field">Govee API key<input name="key" type="password" autocomplete="off" placeholder="Paste your key, or leave blank if connected"></label><p class="fineprint">Kept only for this app session. Your photos and light layouts are not sent to Govee.</p>',async form=>{const key=String(form.get('key')||'').trim();if(key)await api('key',{key});busy=true;render();try{await scan('cloud');}finally{busy=false;render();}});
+    $('#discoveryKeyHelp').onclick=()=>{if(isAndroid)api('setup/open',{screen:'apiHelp'}).catch(e=>toast(e.message,true));else window.open('https://developer.govee.com/reference/apply-you-govee-api-key','_blank','noopener');};
+  }
+  async function add(row){await flushSave();setState(addDiscoveredLight(getState(),row));markChanged();await flushSave();renderAll();render();toast(row.ip?'Light saved with a local connection. Its effect support still needs verification.':'Light saved for photo layouts. Local controls are not connected for this light yet.');}
+  function render(){
+    inventory=discoveryInventory(sources);$('#findAllLights').disabled=busy;$('#findAccountLights').disabled=busy;$('#includeBluetooth').disabled=busy;$('#discoverySources').textContent=`Wi-Fi: ${status.lan}. Govee account: ${status.cloud}.${isAndroid?' Bluetooth: '+status.ble+'.':''}`;
+    const saved=inventory.filter(d=>savedDevice(getState(),d)),lights=inventory.filter(d=>d.kind!=='other'&&!savedDevice(getState(),d)),other=inventory.filter(d=>d.kind==='other');$('#savedDiscoveryCount').textContent=saved.length?`${saved.length} saved lights are already in Kodee and aren’t shown as new.`:'';
+    $('#allDiscoveredLights').innerHTML=lights.map((row,index)=>{
+      const saved=getState().lights.find(l=>row.device&&deviceIdentity(l.device)===deviceIdentity(row.device)||row.ip&&l.transport!=='demo'&&l.ip===row.ip),sourceNames=row.sources.map(s=>({lan:'Home Wi-Fi',cloud:'Govee account',ble:'Nearby Bluetooth'})[s]).join(' · ');
+      return `<article class="result-item"><h3>${h(row.name||row.model||'Govee device')}</h3><p>${h(row.model||'Model not advertised')} · ${h(sourceNames)}</p><p class="fineprint">${row.kind==='unknown'?'New or unclassified model — confirm this is a light when adding it. ':''}${row.ip?'Local power/color connection found. Moving effects and seamless linking remain unverified.':'Found without a local control connection. You can save its photo placement; this app has no direct controls for it yet.'}</p><button class="button" data-add-discovery="${index}">${saved?'Update saved light':'Add to my lights'}</button></article>`;
+    }).join('')||'<p>No light sightings yet. Use Find my lights, connect your account, or include Bluetooth on Android. Keep the lights powered on.</p>';
+    $('#otherDiscoveredDevices').hidden=!other.length;$('#otherDiscoveryList').textContent=other.map(d=>d.name||d.model||'Govee device').join(', ');
+    $$('[data-add-discovery]').forEach(button=>button.onclick=()=>{const row=lights[+button.dataset.addDiscovery];if(row.kind==='unknown')openDialog(`<h2>Is ${h(row.name||row.model||'this device')} a light?</h2><p>Kodee hasn’t classified this model. Save it only if it is a light; its control support is unverified.</p>`,()=>add(row));else{button.disabled=true;add(row).catch(e=>toast(e.message,true)).finally(()=>{if(button.isConnected)button.disabled=false;});}});
+  }
+  $('#bluetoothDiscoveryOption').hidden=!isAndroid;$('#findAllLights').onclick=search;$('#findAccountLights').onclick=connect;render();return {render};
+}

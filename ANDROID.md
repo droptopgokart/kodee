@@ -22,6 +22,18 @@ Use **Continue later** to pause; reopen **Connections > Guided setup** to resume
 
 The phone is the controller. No computer, Node.js server, Home Assistant, MQTT broker or hub is needed. LAN-only features work without an internet connection when the phone and lights can communicate on Wi-Fi. Optional cloud scene/DIY import needs the account owner's Govee API key and an internet connection.
 
+## Saved lights, discovery and Studio controls (0.2.5)
+
+Saved lights stay in the app. They do not reopen the discovery wizard after startup or reappear as new-light results. Kodee refreshes known Wi-Fi addresses on opening without adding unknown devices or changing saved names, paths or directions. On Android 17+, this background lookup skips itself if local-network permission has not already been granted.
+
+At the top of **Light studio**, use **Control a light or group** to choose an individual saved light or a group. The selection is remembered. **Lights on/off**, **Solid color**, and **Brightness** send to that selection; color and brightness send when the control changes. The app checks that the selected local lights reply before sending group commands. A failed member blocks the group before changing other lights. Actual UDP command delivery/output remains unacknowledged; verify the result on the lights.
+
+Moving tiles clearly show **Preview** unless experimental streaming has been separately verified/configured. This release does not add verified H6056/H6062/H6176 moving-pattern support or solve seamless reversal of original Govee scenes. The virtual-light requirement remains incomplete.
+
+In **Connections > Find all your Govee lights**, search Wi-Fi, connect your own Govee account API key for additional account-listed lights, and optionally include nearby Bluetooth on Android. New model numbers are not rejected by an old light-model allowlist. Exact account/Wi-Fi identities merge; ambiguous Bluetooth sightings stay separate. Already saved devices are hidden from new-light results. Account and Bluetooth-only lights can be saved for photos without inventing a LAN address; direct local controls remain disabled until a valid LAN connection is found.
+
+Discovery cannot guarantee every Govee product: lights must be reachable/advertising, the account API exposes only its supported devices, and Bluetooth discovery currently recognizes advertised Govee/ihoment/Minger/GBK/GVH names. Hidden or unnamed advertisements may be missed. Discovery does not imply control, native scene reversal or segment-streaming support. Physical BLE scanning and OS permission behavior still need on-phone testing.
+
 ## Playback in the background
 
 Real custom-pattern playback runs in a native Android **connected-device foreground service**, with an ongoing notification and **Stop** action. It uses a partial wake lock while streaming, then releases it when playback stops. The effect engine is native code rather than a WebView animation timer, so leaving the screen does not intentionally pause the effect.
@@ -56,7 +68,7 @@ Settings and photos are stored in the app's private internal files. No account o
 
 Choose **My library > Export setup** to save a full JSON backup, including photos, through Android's Save dialog. Restore that file using the same screen. The API key is held in process memory and excluded from the backup. Android's automatic app-data backup is disabled. **Uninstalling the app removes its private settings/photos**, so export first if you want to keep the layout.
 
-The app only requests normal network/Wi-Fi permissions, local-network access on Android 17+, notifications for playback, foreground-service permissions and a playback wake lock. Photo import/export uses system document pickers and needs no broad photo-library or storage permission. It requests no location, camera, microphone or Bluetooth permission.
+The app only requests normal network/Wi-Fi permissions, local-network access on Android 17+, notifications for playback, foreground-service permissions and a playback wake lock. Photo import/export uses system document pickers and needs no broad photo-library or storage permission. Optional foreground Bluetooth discovery requests Nearby devices permission on Android 12+. Android 8–11 require location permission and Location services to scan; Kodee does not read or store location. Bluetooth is checked only when the person selects the nearby-scan option and taps Find my lights. No camera, microphone, background-location or broad storage permission is used.
 
 ## Compatibility and verification limits
 

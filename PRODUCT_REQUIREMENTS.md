@@ -5,9 +5,9 @@ User clarification, 2026-12-22: place two physical Govee H6176 strips on a photo
 ## Required experience
 
 1. A neighbor uses an Android app without Home Assistant, a PC server, a hub, or technical configuration.
-2. Guided discovery explains Govee LAN Control and permissions at the relevant steps.
+2. Discovery aims to show all reachable Govee lights across available LAN, account and Android Bluetooth sources, including new model families. Saved lights persist, reconnect without repeated setup, and are not listed as new again. Guided steps explain LAN Control and permissions where needed. Discovery/control capabilities must be distinguished.
 3. Multiple named photos cover indoor and outdoor spaces. Place each strip along its actual path, mark its orientation, and link the paths in the desired continuous order.
-4. The linked paths become a single named virtual light. Every applicable effect is selected and customized once for that virtual light.
+4. Studio must clearly select any saved individual light or group, remember that selection, and send supported controls only to that target. The linked paths become a single named virtual light. Every applicable effect is selected and customized once for that virtual light.
 5. Each light's orientation is persistent and applied automatically. Choosing another effect, restarting, changing photos or editing a group must not require direction setup again.
 6. Existing premade Govee effects are within the requested scope. A Kodee recreation must be labeled as a recreation; it must not be described as an imported original.
 7. Native Android updates come from the existing GitHub release channel while preserving user data.
